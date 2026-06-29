@@ -1,0 +1,70 @@
+{
+  "invoices": [],
+  "orders": [],
+  "quotations": [],
+  "customers": [],
+  "expenses": [],
+  "inventory": [],
+  "receipts": [],
+  "logs": [],
+  "users": {
+    "admin": {
+      "password": "medawa2026",
+      "role": "admin",
+      "label": "Administrator",
+      "allowedPages": [
+        "dashboard",
+        "invoices",
+        "orders",
+        "customers",
+        "receipts",
+        "expenditures",
+        "accounts",
+        "inventory",
+        "reports",
+        "settings",
+        "logs",
+        "quotations"
+      ]
+    },
+    "finance": {
+      "password": "finance123",
+      "role": "finance",
+      "label": "Finance Officer",
+      "allowedPages": [
+        "dashboard",
+        "invoices",
+        "customers",
+        "receipts",
+        "expenditures",
+        "accounts",
+        "reports",
+        "quotations"
+      ]
+    },
+    "clinic": {
+      "password": "clinic123",
+      "role": "clinic",
+      "label": "Clinical Staff",
+      "allowedPages": [
+        "dashboard",
+        "invoices",
+        "orders",
+        "customers",
+        "receipts",
+        "inventory",
+        "quotations"
+      ]
+    },
+    "inventory": {
+      "password": "stock123",
+      "role": "inventory",
+      "label": "Inventory Manager",
+      "allowedPages": [
+        "dashboard",
+        "inventory",
+        "orders"
+      ]
+    }
+  }
+}

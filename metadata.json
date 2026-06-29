@@ -1,0 +1,6 @@
+{
+  "name": "MedAwa ERP",
+  "description": "Enterprise Resource Planning ERP application for MedAwa International.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

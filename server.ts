@@ -340,9 +340,35 @@ app.post("/api/invoices", (req, res) => {
   const matchIdx = db.invoices.findIndex((inv: any) => inv.id === invoice.id);
   const isUpdate = matchIdx >= 0;
   
+  const restoreStock = (inv: any) => {
+    if (inv && inv.invoiceType !== "Proforma Invoice" && inv.status !== "cancelled" && Array.isArray(inv.items) && db.inventory) {
+      inv.items.forEach((item: any) => {
+        const invItem = db.inventory.find((i: any) => i.id === item.invId || i.name === item.name);
+        if (invItem) {
+          invItem.stock = (invItem.stock || 0) + (item.qty || 0);
+        }
+      });
+    }
+  };
+
+  const deductStock = (inv: any) => {
+    if (inv && inv.invoiceType !== "Proforma Invoice" && inv.status !== "cancelled" && Array.isArray(inv.items) && db.inventory) {
+      inv.items.forEach((item: any) => {
+        const invItem = db.inventory.find((i: any) => i.id === item.invId || i.name === item.name);
+        if (invItem) {
+          invItem.stock = Math.max(0, (invItem.stock || 0) - (item.qty || 0));
+        }
+      });
+    }
+  };
+
   if (isUpdate) {
+    const oldInv = db.invoices[matchIdx];
+    restoreStock(oldInv);
+    deductStock(invoice);
     db.invoices[matchIdx] = invoice; // update
   } else {
+    deductStock(invoice);
     db.invoices.unshift(invoice); // insert at start
   }
   writeDB(db);
@@ -352,7 +378,7 @@ app.post("/api/invoices", (req, res) => {
     actor.username,
     actor.role,
     isUpdate ? "Invoice Updated" : "Invoice Created",
-    `${isUpdate ? "Updated" : "Raised new"} invoice ${invoice.id} (Total: ${invoice.total ? "$" + invoice.total : "N/A"})`
+    `${isUpdate ? "Updated" : "Raised new"} invoice ${invoice.id} (${invoice.invoiceType || "General Invoice"})`
   );
   
   res.json({ success: true, invoice });
@@ -361,6 +387,15 @@ app.post("/api/invoices", (req, res) => {
 app.delete("/api/invoices/:id", requireAdminDelete, (req, res) => {
   const db = readDB();
   const { id } = req.params;
+  const invToDelete = db.invoices.find((inv: any) => inv.id === id);
+  if (invToDelete && invToDelete.invoiceType !== "Proforma Invoice" && invToDelete.status !== "cancelled" && Array.isArray(invToDelete.items) && db.inventory) {
+    invToDelete.items.forEach((item: any) => {
+      const invItem = db.inventory.find((i: any) => i.id === item.invId || i.name === item.name);
+      if (invItem) {
+        invItem.stock = (invItem.stock || 0) + (item.qty || 0);
+      }
+    });
+  }
   db.invoices = db.invoices.filter((inv: any) => inv.id !== id);
   writeDB(db);
   
@@ -615,21 +650,27 @@ app.post("/api/receipts", (req, res) => {
   db.receipts.unshift(receipt);
 
   // If receipt is linked to invoice, mark invoice as paid
+  let linkedInvoiceIsGeneral = false;
   if (receipt.invRef) {
     const invIdx = db.invoices.findIndex((i: any) => i.id === receipt.invRef);
     if (invIdx >= 0) {
       db.invoices[invIdx].status = "paid";
       db.invoices[invIdx].payMethod = receipt.method;
+      if (db.invoices[invIdx].invoiceType !== "Proforma Invoice") {
+        linkedInvoiceIsGeneral = true;
+      }
     }
   }
 
-  // Deduct stock for the items bought
-  receipt.items.forEach((item: any) => {
-    const invItemIdx = db.inventory.findIndex((v: any) => v.id === item.invId);
-    if (invItemIdx >= 0) {
-      db.inventory[invItemIdx].stock = Math.max(0, db.inventory[invItemIdx].stock - item.qty);
-    }
-  });
+  // Deduct stock for the items bought ONLY if not linked to a General Invoice (which already deducted stock)
+  if (!linkedInvoiceIsGeneral && Array.isArray(receipt.items)) {
+    receipt.items.forEach((item: any) => {
+      const invItemIdx = db.inventory.findIndex((v: any) => v.id === item.invId);
+      if (invItemIdx >= 0) {
+        db.inventory[invItemIdx].stock = Math.max(0, db.inventory[invItemIdx].stock - item.qty);
+      }
+    });
+  }
 
   writeDB(db);
   
@@ -650,13 +691,23 @@ app.delete("/api/receipts/:id", requireAdminDelete, (req, res) => {
   const receipt = db.receipts.find((r: any) => r.id === id);
 
   if (receipt) {
-    // 1. Restore stock levels
-    receipt.items.forEach((item: any) => {
-      const invItemIdx = db.inventory.findIndex((v: any) => v.id === item.invId);
-      if (invItemIdx >= 0) {
-        db.inventory[invItemIdx].stock = db.inventory[invItemIdx].stock + item.qty;
+    let linkedInvoiceIsGeneral = false;
+    if (receipt.invRef) {
+      const invIdx = db.invoices.findIndex((i: any) => i.id === receipt.invRef);
+      if (invIdx >= 0 && db.invoices[invIdx].invoiceType !== "Proforma Invoice") {
+        linkedInvoiceIsGeneral = true;
       }
-    });
+    }
+
+    // 1. Restore stock levels ONLY if they were deducted by this receipt
+    if (!linkedInvoiceIsGeneral && Array.isArray(receipt.items)) {
+      receipt.items.forEach((item: any) => {
+        const invItemIdx = db.inventory.findIndex((v: any) => v.id === item.invId);
+        if (invItemIdx >= 0) {
+          db.inventory[invItemIdx].stock = db.inventory[invItemIdx].stock + item.qty;
+        }
+      });
+    }
 
     // 2. Revert invoice to pending
     if (receipt.invRef) {

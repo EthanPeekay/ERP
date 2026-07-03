@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { FileText, Search, Plus, Trash2, Printer, Check, Receipt, Info, HelpCircle } from "lucide-react";
 import { Invoice, Customer, InventoryItem } from "../types";
-import { fmt, fmtD, invTotal, MEDAWA, LOGO_URL } from "../utils";
+import { fmt, fmtD, invTotal, MEDAWA, LOGO_URL, BANK_OPTIONS } from "../utils";
 
 interface InvoicesProps {
   invoices: Invoice[];
@@ -54,6 +54,9 @@ export default function Invoices({
   });
   const [po, setPo] = useState("");
   const [notes, setNotes] = useState("");
+  const [invoiceType, setInvoiceType] = useState<'General Invoice' | 'Proforma Invoice'>('General Invoice');
+  const [bankDetails, setBankDetails] = useState('');
+  const [selectedBankId, setSelectedBankId] = useState('none');
   const [items, setItems] = useState<{ invId: string; name: string; qty: number; price: number }[]>([
     { invId: "", name: "", qty: 1, price: 0 },
   ]);
@@ -174,6 +177,8 @@ export default function Invoices({
       po,
       items: activeLines,
       notes,
+      invoiceType,
+      bankDetails,
     });
 
     setIsModalOpen(false);
@@ -183,6 +188,9 @@ export default function Invoices({
     setTerms("30");
     setPo("");
     setNotes("");
+    setInvoiceType("General Invoice");
+    setBankDetails("");
+    setSelectedBankId("none");
     setItems([{ invId: "", name: "", qty: 1, price: 0 }]);
   };
 
@@ -389,7 +397,16 @@ export default function Invoices({
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {filteredInvoices.map((inv) => (
                 <tr key={inv.id} className="hover:bg-slate-50/50">
-                  <td className="py-3 px-4 font-bold text-sky-600">{inv.id}</td>
+                  <td className="py-3 px-4 font-bold text-sky-600">
+                    <div className="flex items-center gap-1.5">
+                      <span>{inv.id}</span>
+                      {inv.invoiceType === "Proforma Invoice" ? (
+                        <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded text-[9px] font-bold">PROFORMA</span>
+                      ) : (
+                        <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[9px] font-bold">GENERAL</span>
+                      )}
+                    </div>
+                  </td>
                   <td className="py-3 px-4 font-bold text-slate-800">{inv.customer}</td>
                   <td className="py-3 px-4 text-slate-400 font-medium">{fmtD(inv.date)}</td>
                   <td className={`py-3 px-4 font-semibold ${inv.status === "overdue" ? "text-red-600 font-bold" : "text-slate-500"}`}>
@@ -462,7 +479,14 @@ export default function Invoices({
           {filteredInvoices.map((inv) => (
             <div key={inv.id} className="p-4 space-y-3">
               <div className="flex justify-between items-start">
-                <span className="font-extrabold text-[#1a7a4a] text-xs">{inv.id}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-extrabold text-[#1a7a4a] text-xs">{inv.id}</span>
+                  {inv.invoiceType === "Proforma Invoice" ? (
+                    <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded text-[9px] font-bold">PROFORMA</span>
+                  ) : (
+                    <span className="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[9px] font-bold">GENERAL</span>
+                  )}
+                </div>
                 <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${getBadgeClass(inv.status)}`}>
                   {inv.status}
                 </span>
@@ -905,6 +929,67 @@ export default function Invoices({
                     <span className="text-lg font-black text-[#1a7a4a]">{fmt(totalCalculated)}</span>
                   </div>
 
+                  <div className="flex flex-col gap-1 sm:col-span-2 p-3.5 bg-amber-50/50 border border-amber-200/60 rounded-xl">
+                    <label className="text-[10px] font-extrabold text-amber-900 uppercase tracking-wider">
+                      Invoice Type *
+                    </label>
+                    <div className="flex flex-wrap gap-4 pt-1">
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
+                        <input
+                          type="radio"
+                          name="invoiceType"
+                          value="General Invoice"
+                          checked={invoiceType === "General Invoice"}
+                          onChange={() => setInvoiceType("General Invoice")}
+                          className="text-[#1a7a4a] focus:ring-[#1a7a4a]"
+                        />
+                        <span>General Invoice (Deducts Inventory)</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
+                        <input
+                          type="radio"
+                          name="invoiceType"
+                          value="Proforma Invoice"
+                          checked={invoiceType === "Proforma Invoice"}
+                          onChange={() => setInvoiceType("Proforma Invoice")}
+                          className="text-[#1a7a4a] focus:ring-[#1a7a4a]"
+                        />
+                        <span>Proforma Invoice (Does NOT affect inventory)</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1 sm:col-span-2">
+                    <label className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">
+                      Select Banking Details (For Printable Document)
+                    </label>
+                    <select
+                      value={selectedBankId}
+                      onChange={(e) => {
+                        const bId = e.target.value;
+                        setSelectedBankId(bId);
+                        const matched = BANK_OPTIONS.find((b) => b.id === bId);
+                        if (matched && bId !== "none") {
+                          setBankDetails(matched.details);
+                          if (!notes) {
+                            setNotes(matched.details);
+                          } else if (!notes.includes(matched.details)) {
+                            setNotes(`${notes}\n\n${matched.details}`.trim());
+                          }
+                        } else {
+                          setBankDetails("");
+                        }
+                      }}
+                      className="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-800 text-sm focus:outline-none focus:border-emerald-600 focus:bg-white font-medium"
+                    >
+                      {BANK_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                   <div className="flex flex-col gap-1 sm:col-span-2">
                     <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
                       Internal Invoice Notes &amp; Payment Details
@@ -983,7 +1068,9 @@ export default function Invoices({
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <span style={{ fontSize: "22px", fontWeight: 800, trackingWidth: "-1px" }}>INVOICE</span>
+                    <span style={{ fontSize: "22px", fontWeight: 800, trackingWidth: "-1px" }}>
+                      {selectedInvoiceForPrint.invoiceType === "Proforma Invoice" ? "PROFORMA INVOICE" : "INVOICE"}
+                    </span>
                     <div style={{ fontSize: "13px", fontWeight: 700, color: "#1a7a4a", marginTop: "2px" }}>
                       {selectedInvoiceForPrint.id}
                     </div>
@@ -1105,6 +1192,26 @@ export default function Invoices({
                   </tbody>
                 </table>
 
+                {selectedInvoiceForPrint.bankDetails && (
+                  <div
+                    style={{
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderLeft: "4px solid #1a7a4a",
+                      padding: "12px 16px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      color: "#166534",
+                      marginBottom: "16px",
+                      lineHeight: "1.5",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    <strong style={{ fontSize: "12px", display: "block", marginBottom: "4px" }}>💳 BANKING DETAILS &amp; PAYMENT INSTRUCTIONS:</strong>
+                    {selectedInvoiceForPrint.bankDetails}
+                  </div>
+                )}
+
                 {selectedInvoiceForPrint.notes && (
                   <div
                     style={{
@@ -1116,6 +1223,7 @@ export default function Invoices({
                       color: "#374151",
                       marginBottom: "16px",
                       lineHeight: "1.4",
+                      whiteSpace: "pre-wrap",
                     }}
                   >
                     <strong>Payment Directions / Operational Terms:</strong>

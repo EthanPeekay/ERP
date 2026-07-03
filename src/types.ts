@@ -39,6 +39,8 @@ export interface Invoice {
   po?: string;
   items: InvoiceItem[];
   notes?: string;
+  invoiceType?: 'General Invoice' | 'Proforma Invoice';
+  bankDetails?: string;
 }
 
 export type OrderStatus = 'pending' | 'completed' | 'cancelled';
@@ -90,6 +92,7 @@ export interface Receipt {
   method: string;
   invRef?: string; // references Invoice id
   notes?: string;
+  bankDetails?: string;
   items: InvoiceItem[];
   total: number;
 }
@@ -115,5 +118,6 @@ export interface Quotation {
   status: QuotationStatus;
   items: InvoiceItem[];
   notes?: string;
+  bankDetails?: string;
 }
 

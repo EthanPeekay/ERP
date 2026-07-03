@@ -66,3 +66,41 @@ export const apiFetch = async (input: RequestInfo | URL, init?: RequestInit) => 
   modifiedInit.headers = headers;
   return fetch(input, modifiedInit);
 };
+
+export const BANK_OPTIONS = [
+  {
+    id: "none",
+    label: "-- Select Banking Details --",
+    details: ""
+  },
+  {
+    id: "bank1",
+    label: "Bank 1: FIRST CAPITAL (ZIG)",
+    details: "BANK NAME: FIRST CAPITAL (ZIG)\nACC NAME: MED AWA INTERNATIONAL\nACC NUMBER: 59304530581\nBRANCH: BBG"
+  },
+  {
+    id: "bank2",
+    label: "Bank 2: Banc ABC (USD)",
+    details: "BANK NAME: Banc ABC (USD)\nACC NAME: MED AWA INTERNATIONAL\nACC NUMBER: 14918946633015\nBRANCH: 21125"
+  },
+  {
+    id: "bank3",
+    label: "Bank 3: CABS (ZIG)",
+    details: "BANK NAME: CABS (ZIG)\nACC NAME: MED AWA INTERNATIONAL\nACC NUMBER: 1128887835\nBRANCH: 0055"
+  },
+  {
+    id: "bank4",
+    label: "Bank 4: BancABC",
+    details: "BANK NAME: BancABC\nACC NAME: MED AWA INTERNATIONAL\nACC NUMBER: 14918945502011\nBRANCH CODE: 21125"
+  },
+  {
+    id: "bank5",
+    label: "Bank 5: FIRST CAPITAL (USD)",
+    details: "BANK NAME: FIRST CAPITAL (USD)\nACC NAME: MED AWA INTERNATIONAL\nACC NUMBER: 59304530590"
+  },
+  {
+    id: "bank6",
+    label: "Bank 6: IDBZ",
+    details: "BANK NAME: IDBZ\nACC NAME: MED AWA INTERNATIONAL\nACC NUMBER: 99982200088540004"
+  }
+];

@@ -10,7 +10,17 @@ interface ReportsProps {
 }
 
 export default function Reports({ invoices, receipts, expenses }: ReportsProps) {
-  const ytdR = receipts.reduce((s, r) => s + r.total, 0);
+  const generalInvoices = invoices.filter((i) => i.invoiceType !== "Proforma Invoice" && i.status !== "cancelled");
+  const directReceipts = receipts.filter((r) => {
+    if (!r.invRef) return true;
+    const linkedInv = invoices.find((i) => i.id === r.invRef);
+    if (linkedInv && linkedInv.invoiceType !== "Proforma Invoice" && linkedInv.status !== "cancelled") {
+      return false;
+    }
+    return true;
+  });
+
+  const ytdR = generalInvoices.reduce((s, i) => s + (i.items?.reduce((acc, it) => acc + it.qty * it.price, 0) || 0), 0) + directReceipts.reduce((s, r) => s + r.total, 0);
   const ytdE = expenses.reduce((s, e) => s + e.amount, 0);
   const ytdP = ytdR - ytdE;
 
@@ -18,7 +28,14 @@ export default function Reports({ invoices, receipts, expenses }: ReportsProps) 
   const monthlyRevenue = Array(12).fill(0);
   const monthlyExpenditure = Array(12).fill(0);
 
-  receipts.forEach((r) => {
+  generalInvoices.forEach((i) => {
+    const month = parseInt(i.date.split("-")[1], 10);
+    if (!isNaN(month) && month >= 1 && month <= 12) {
+      monthlyRevenue[month - 1] += (i.items?.reduce((acc, it) => acc + it.qty * it.price, 0) || 0);
+    }
+  });
+
+  directReceipts.forEach((r) => {
     const month = parseInt(r.date.split("-")[1], 10);
     if (!isNaN(month) && month >= 1 && month <= 12) {
       monthlyRevenue[month - 1] += r.total;
@@ -102,7 +119,7 @@ export default function Reports({ invoices, receipts, expenses }: ReportsProps) 
             Total Issued Invoices
           </span>
           <span className="text-xl md:text-2xl font-black text-slate-800 tracking-tight leading-none block mt-1">
-            {invoices.length}
+            {invoices.filter((i) => i.invoiceType !== "Proforma Invoice").length}
           </span>
           <span className="text-[9px] text-slate-400 font-bold block mt-1.5">
             Sales billing operations count

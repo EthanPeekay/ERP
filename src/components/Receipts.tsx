@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Receipt, Search, Plus, Trash2, Printer, Check, Info, AlertTriangle, FileSpreadsheet, FileText } from "lucide-react";
 import { Invoice, Receipt as ReceiptType, Customer, InventoryItem } from "../types";
-import { fmt, fmtD, invTotal, MEDAWA, LOGO_URL } from "../utils";
+import { fmt, fmtD, invTotal, MEDAWA, LOGO_URL, BANK_OPTIONS } from "../utils";
 
 interface ReceiptsProps {
   receipts: ReceiptType[];
@@ -53,6 +53,8 @@ export default function Receipts({
   const [method, setMethod] = useState("");
   const [invRef, setInvRef] = useState("");
   const [notes, setNotes] = useState("");
+  const [bankDetails, setBankDetails] = useState('');
+  const [selectedBankId, setSelectedBankId] = useState('none');
   const [items, setItems] = useState<{ invId: string; name: string; qty: number; price: number }[]>([
     { invId: "", name: "", qty: 1, price: 0 },
   ]);
@@ -176,6 +178,7 @@ export default function Receipts({
       notes,
       items: activeLines,
       total: totalCalculated,
+      bankDetails,
     });
 
     setIsModalOpen(false);
@@ -185,6 +188,8 @@ export default function Receipts({
     setMethod("");
     setInvRef("");
     setNotes("");
+    setBankDetails("");
+    setSelectedBankId("none");
     setItems([{ invId: "", name: "", qty: 1, price: 0 }]);
   };
 
@@ -791,6 +796,37 @@ export default function Receipts({
                   </div>
 
                   <div className="flex flex-col gap-1 sm:col-span-2">
+                    <label className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">
+                      Select Banking Details (For Printable Document)
+                    </label>
+                    <select
+                      value={selectedBankId}
+                      onChange={(e) => {
+                        const bId = e.target.value;
+                        setSelectedBankId(bId);
+                        const matched = BANK_OPTIONS.find((b) => b.id === bId);
+                        if (matched && bId !== "none") {
+                          setBankDetails(matched.details);
+                          if (!notes) {
+                            setNotes(matched.details);
+                          } else if (!notes.includes(matched.details)) {
+                            setNotes(`${notes}\n\n${matched.details}`.trim());
+                          }
+                        } else {
+                          setBankDetails("");
+                        }
+                      }}
+                      className="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 text-slate-800 text-sm focus:outline-none focus:border-emerald-600 focus:bg-white font-medium"
+                    >
+                      {BANK_OPTIONS.map((opt) => (
+                        <option key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex flex-col gap-1 sm:col-span-2">
                     <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
                       Additional Memo Notes
                     </label>
@@ -929,6 +965,26 @@ export default function Receipts({
                   </tbody>
                 </table>
 
+                {printedReceipt.bankDetails && (
+                  <div
+                    style={{
+                      background: "#f0fdf4",
+                      border: "1px solid #bbf7d0",
+                      borderLeft: "4px solid #1a7a4a",
+                      padding: "12px 16px",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      color: "#166534",
+                      marginBottom: "16px",
+                      lineHeight: "1.5",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    <strong style={{ fontSize: "12px", display: "block", marginBottom: "4px" }}>💳 BANKING DETAILS &amp; PAYMENT INSTRUCTIONS:</strong>
+                    {printedReceipt.bankDetails}
+                  </div>
+                )}
+
                 {printedReceipt.notes && (
                   <div
                     style={{
@@ -938,6 +994,7 @@ export default function Receipts({
                       fontSize: "11px",
                       color: "#374151",
                       marginBottom: "14px",
+                      whiteSpace: "pre-wrap",
                     }}
                   >
                     <strong>Memos / Reference notes:</strong> {printedReceipt.notes}

@@ -479,7 +479,9 @@ export default function App() {
       status: "pending",
       terms: "Net 30",
       items: quote.items,
-      notes: `Converted from Quotation ${quote.id}. ${quote.notes || ""}`
+      notes: `Converted from Quotation ${quote.id}. ${quote.notes || ""}`,
+      invoiceType: "General Invoice",
+      bankDetails: quote.bankDetails || ""
     };
 
     try {
@@ -521,7 +523,8 @@ export default function App() {
       status: "pending",
       terms: "Net 30",
       items: order.items,
-      notes: `Generated from Sales Order ${order.id}. ${order.notes || ""}`
+      notes: `Generated from Sales Order ${order.id}. ${order.notes || ""}`,
+      invoiceType: "General Invoice"
     };
 
     try {

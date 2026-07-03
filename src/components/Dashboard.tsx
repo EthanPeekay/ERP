@@ -46,13 +46,23 @@ export default function Dashboard({
   onPageChange,
 }: DashboardProps) {
   // 1. Core financial calculations
-  const totalRevenue = receipts.reduce((s, r) => s + (r.total || 0), 0);
+  const generalInvoices = invoices.filter((i) => i.invoiceType !== "Proforma Invoice" && i.status !== "cancelled");
+  const directReceipts = receipts.filter((r) => {
+    if (!r.invRef) return true;
+    const linkedInv = invoices.find((i) => i.id === r.invRef);
+    if (linkedInv && linkedInv.invoiceType !== "Proforma Invoice" && linkedInv.status !== "cancelled") {
+      return false;
+    }
+    return true;
+  });
+
+  const totalRevenue = generalInvoices.reduce((s, i) => s + invTotal(i.items), 0) + directReceipts.reduce((s, r) => s + (r.total || 0), 0);
   const totalExpenses = expenses.reduce((s, e) => s + (e.amount || 0), 0);
   const pendingOrders = orders.filter((o) => o.status === "pending").length;
   const netProfit = totalRevenue - totalExpenses;
-  const totalInvoices = invoices.length;
+  const totalInvoices = invoices.filter((i) => i.invoiceType !== "Proforma Invoice").length;
   const outstandingInvoices = invoices
-    .filter((i) => i.status === "pending" || i.status === "overdue")
+    .filter((i) => i.invoiceType !== "Proforma Invoice" && (i.status === "pending" || i.status === "overdue"))
     .reduce((s, i) => s + invTotal(i.items), 0);
 
   // 2. Stock levels checks
@@ -63,7 +73,14 @@ export default function Dashboard({
   const baseMonthlyRev = Array(12).fill(0);
   const baseMonthlyExp = Array(12).fill(0);
 
-  receipts.forEach((r) => {
+  generalInvoices.forEach((i) => {
+    const month = parseInt(i.date.split("-")[1], 10);
+    if (!isNaN(month) && month >= 1 && month <= 12) {
+      baseMonthlyRev[month - 1] += invTotal(i.items);
+    }
+  });
+
+  directReceipts.forEach((r) => {
     const month = parseInt(r.date.split("-")[1], 10);
     if (!isNaN(month) && month >= 1 && month <= 12) {
       baseMonthlyRev[month - 1] += r.total || 0;
@@ -378,7 +395,7 @@ export default function Dashboard({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-600">
-                  {invoices.slice(0, 4).map((i) => (
+                  {invoices.filter((i) => i.invoiceType !== "Proforma Invoice").slice(0, 4).map((i) => (
                     <tr key={i.id} className="hover:bg-slate-50/50">
                       <td className="py-2 px-2.5 font-bold text-sky-600">{i.id}</td>
                       <td className="py-2 px-2.5 font-semibold text-slate-700 truncate max-w-[100px]">
